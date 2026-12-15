@@ -36,4 +36,54 @@
       <Bug pattern="EI_EXPOSE_STATIC_REP2" />
     </Or>
   </Match>
+  <Match>
+    <!-- 信頼できないコードによるロック占有(DoS)への対策。ベンチマークでは該当しない -->
+    <Bug pattern="USO_UNSAFE_METHOD_SYNCHRONIZATION" />
+  </Match>
+  <Match>
+    <!-- タスクはスレッドごとに生成され、計測値はそのスレッド内でのみ更新される -->
+    <Class name="~com\.tsurugidb\.benchmark\.costaccounting\.online\.task\.BenchOnlineUpdateManufacturingTask(\$.*)?" />
+    <Or>
+      <Bug pattern="AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE" />
+      <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE" />
+    </Or>
+  </Match>
+  <Match>
+    <!-- initializeSetting() はスレッド開始前に呼ばれる -->
+    <Class name="com.tsurugidb.benchmark.costaccounting.online.task.BenchOnlineUpdateMaterialTask" />
+    <Method name="initializeSetting" />
+    <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE" />
+  </Match>
+  <Match>
+    <!-- itemCount は並列処理の完了後、または単一スレッド内でのみ更新される -->
+    <Class name="com.tsurugidb.benchmark.costaccounting.batch.CostAccountingBatch" />
+    <Field name="itemCount" />
+    <Or>
+      <Bug pattern="AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE" />
+      <Bug pattern="AT_STALE_THREAD_WRITE_OF_PRIMITIVE" />
+    </Or>
+  </Match>
+  <Match>
+    <!-- タスクを実行するスレッド内でのみ更新される -->
+    <Class name="com.tsurugidb.benchmark.costaccounting.batch.task.BenchBatchFactoryTask" />
+    <Method name="commitOrRollback" />
+    <Bug pattern="AT_STALE_THREAD_WRITE_OF_PRIMITIVE" />
+  </Match>
+  <Match>
+    <!-- スレッドプールへの投入前に設定される -->
+    <Class name="com.tsurugidb.benchmark.costaccounting.db.CostBenchDbManager" />
+    <Method name="setSingleTransaction" />
+    <Bug pattern="AT_STALE_THREAD_WRITE_OF_PRIMITIVE" />
+  </Match>
+  <Match>
+    <!-- 単一スレッド内で使用される -->
+    <Class name="com.tsurugidb.benchmark.costaccounting.time.TimeRecord" />
+    <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE" />
+  </Match>
+  <Match>
+    <!-- フォーク前にメインスレッドで組み立てられる -->
+    <Class name="com.tsurugidb.benchmark.costaccounting.init.InitialData03ItemMaster$ItemMasterWorkTask" />
+    <Method name="add" />
+    <Bug pattern="AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE" />
+  </Match>
 </FindBugsFilter>
