@@ -427,7 +427,6 @@ public class CostAccountingBatch {
 
         ResultTableDao resultTableDao = dbManager.getResultTableDao();
 
-        var threadList = new ArrayList<BenchBatchFactoryTask>();
         ConcurrentLinkedDeque<ItemManufacturingMaster> queue = dbManager.execute(TX_BATCH, () -> {
             ConcurrentLinkedDeque<ItemManufacturingMaster> q;
             resultTableDao.deleteByFactories(factoryList, batchDate);
@@ -441,11 +440,10 @@ public class CostAccountingBatch {
 
         int size = 8;
         ExecutorService service = ThreadUtil.newFixedThreadPool("CostAccountingBatch.thread-", size);
-        threadList.clear();
-        List<Callable<Void>> list = Stream.generate(() -> new Callable<Void>() {
+        List<Callable<BenchBatchFactoryTask>> list = Stream.generate(() -> new Callable<BenchBatchFactoryTask>() {
 
             @Override
-            public Void call() throws Exception {
+            public BenchBatchFactoryTask call() throws Exception {
                 BenchBatchFactoryTask thread = newBenchBatchFactoryThread(batchDate, -1);
                 BenchBatchItemTask itemTask = newBenchBatchItemTask(batchDate);
 
@@ -463,22 +461,32 @@ public class CostAccountingBatch {
                     thread.commitOrRollback(count[0]);
                     addCount(thread);
                 });
-                threadList.add(thread);
-                return null;
+                return thread;
             }
         }).limit(size).collect(Collectors.toList());
 
         int exitCode = 0;
+        List<Future<BenchBatchFactoryTask>> resultList = Collections.emptyList();
         try {
-            service.invokeAll(list);
+            resultList = service.invokeAll(list);
         } catch (InterruptedException e) {
             LOG.debug("InterruptedException", e);
             exitCode = 1;
         } finally {
             service.shutdown();
         }
-        for (var thread : threadList) {
-            this.itemCount += thread.getItemCount();
+        for (Future<BenchBatchFactoryTask> result : resultList) {
+            try {
+                BenchBatchFactoryTask thread = result.get(); // 例外が発生していた場合にそれを取り出す
+                this.itemCount += thread.getItemCount();
+            } catch (Exception e) {
+                if (dbManager.isRetryable(e)) {
+                    LOG.info("task exception {}", e.getMessage());
+                } else {
+                    LOG.error("task exception", e);
+                    exitCode |= 2;
+                }
+            }
         }
         return exitCode;
     }

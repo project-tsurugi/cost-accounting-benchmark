@@ -34,8 +34,8 @@ public class TsurugidbWatcher implements Runnable {
     private AtomicBoolean stopRequested = new AtomicBoolean(false);
 
     private final int pid;
-    private long vsz = -1;
-    private long rss = -1;
+    private volatile long vsz = -1;
+    private volatile long rss = -1;
 
     public TsurugidbWatcher(int pid) {
         this.pid = pid;

@@ -131,7 +131,7 @@ public class BenchOnlineUpdateManufacturingTask extends BenchOnlineTask {
                 }
             } else {
                 commitFailTime += System.nanoTime() - commitStart;
-                commitFailTime++;
+                commitFailCount++;
             }
         }
 
@@ -216,7 +216,7 @@ public class BenchOnlineUpdateManufacturingTask extends BenchOnlineTask {
         long selectIdStart = System.nanoTime();
         ItemManufacturingMasterDao itemManufacturingMasterDao = dbManager.getItemManufacturingMasterDao();
         ItemManufacturingMaster entity = itemManufacturingMasterDao.selectByIdForUpdate(factoryId, productId, date);
-        this.selectIdTime = System.nanoTime() - selectIdStart;
+        this.selectIdTime += System.nanoTime() - selectIdStart;
         this.selectIdCount++;
         if (entity == null) {
             long start = System.nanoTime();
